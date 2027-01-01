@@ -6,9 +6,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - run: bash ./gradlew testDebugUnitTest assembleDebug --stacktrace
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build
+        run: |
+          echo "=== Files in repo ==="
+          find . -type f -not -path './.git/*' | sort
+          settings=$(find . -name settings.gradle.kts | head -n 1)
+          if [ -z "$settings" ]; then
+            echo "ERROR: settings.gradle.kts not found. Upload the unzipped project files."
+            exit 1
+          fi
+          gradle -p "$(dirname "$settings")" testDebugUnitTest assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: NotificationCenter-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app-debug.apk'
+          if-no-files-found: error
